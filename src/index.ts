@@ -3,13 +3,16 @@ import cors from 'cors';
 import mongoose from 'mongoose';
 import 'dotenv/config';
 import authRoutes from './routes/authRoutes';
+import cookieParser from 'cookie-parser';
+import { requireAuth } from './middleware/authMiddleware';
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 const MONGO_URI = process.env.MONGO_URI!;
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(cookieParser());
 
 const connectDB = async () => {
   try {
@@ -36,6 +39,10 @@ app.get('/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+
+app.get('/test-protected', requireAuth, (_req, res) => {
+  res.json({ message: 'This is a protected route' });
+});
 
 connectDB().then(() => {
   app.listen(PORT, () => {

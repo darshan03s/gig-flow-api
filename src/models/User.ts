@@ -4,6 +4,7 @@ export interface IUser extends Document {
   name: string;
   email: string;
   password: string;
+  createdAt: Date;
 }
 
 const UserSchema: Schema = new Schema(
