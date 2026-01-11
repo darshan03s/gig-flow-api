@@ -3,6 +3,7 @@ import cors from 'cors';
 import mongoose from 'mongoose';
 import 'dotenv/config';
 import authRoutes from './routes/authRoutes';
+import gigsRoutes from './routes/gigsRoutes';
 import cookieParser from 'cookie-parser';
 import { requireAuth } from './middleware/authMiddleware';
 
@@ -39,6 +40,7 @@ app.get('/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/gigs', gigsRoutes);
 
 app.get('/test-protected', requireAuth, (_req, res) => {
   res.json({ message: 'This is a protected route' });
