@@ -81,3 +81,14 @@ export async function whoami(req: Request, res: Response) {
     user: fullUser
   });
 }
+
+export async function logout(req: Request, res: Response) {
+  res.cookie('jwt-token', '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 0
+  });
+
+  res.status(200).json({ message: 'User logged out' });
+}
