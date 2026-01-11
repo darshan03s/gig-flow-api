@@ -1,16 +1,41 @@
 import express from 'express';
 import cors from 'cors';
+import mongoose from 'mongoose';
+import 'dotenv/config';
 
 const PORT = 3000;
+const MONGO_URI = process.env.MONGO_URI!;
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.get('/health', (_req, res) => {
-  res.status(200).json({ message: 'OK' });
+const connectDB = async () => {
+  try {
+    await mongoose.connect(MONGO_URI);
+    console.log('MongoDB connected successfully');
+  } catch (error) {
+    console.error('MongoDB connection error:', error);
+    process.exit(1);
+  }
+};
+
+mongoose.connection.on('disconnected', () => {
+  console.log('MongoDB disconnected');
 });
 
-app.listen(PORT, () => {
-  console.log(`Listening on ${PORT}`);
+mongoose.connection.on('error', (err) => {
+  console.error('MongoDB error:', err);
+});
+
+app.get('/health', (_req, res) => {
+  res.status(200).json({
+    message: 'OK'
+  });
+});
+
+connectDB().then(() => {
+  app.listen(PORT, () => {
+    console.log(`Server listening on port ${PORT}`);
+  });
 });
