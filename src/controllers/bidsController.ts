@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { Bid } from '../models/Bid';
 import { Gig } from '../models/Gig';
+import mongoose from 'mongoose';
 
 export async function getBidsForGig(req: Request, res: Response) {
   try {
@@ -63,5 +64,77 @@ export async function createBid(req: Request, res: Response) {
   } catch (error) {
     console.log(error);
     return res.status(500).json({ message: 'Internal server error' });
+  }
+}
+
+export async function hireBid(req: Request, res: Response) {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const bidId = req.params.bidId as string;
+
+    if (!bidId) {
+      await session.abortTransaction();
+      return res.status(400).json({ message: 'Bid ID is required' });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(bidId)) {
+      await session.abortTransaction();
+      return res.status(400).json({ message: 'Invalid bid id' });
+    }
+
+    const bid = await Bid.findById(bidId).session(session);
+
+    if (!bid) {
+      await session.abortTransaction();
+      return res.status(404).json({ message: 'Bid not found' });
+    }
+
+    const gig = await Gig.findById(bid.gigId).session(session);
+
+    if (!gig) {
+      await session.abortTransaction();
+      return res.status(404).json({ message: 'Gig not found' });
+    }
+
+    if (gig.ownerId.toString() !== req.user!.id) {
+      await session.abortTransaction();
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+
+    if (gig.status === 'assigned') {
+      await session.abortTransaction();
+      return res.status(400).json({ message: 'Gig already assigned' });
+    }
+
+    gig.status = 'assigned';
+    await gig.save({ session });
+
+    bid.status = 'hired';
+    await bid.save({ session });
+
+    await Bid.updateMany(
+      {
+        gigId: bid.gigId,
+        _id: { $ne: bid._id }
+      },
+      { status: 'rejected' },
+      { session }
+    );
+
+    await session.commitTransaction();
+    session.endSession();
+
+    return res.status(200).json({
+      message: 'Bid hired successfully'
+    });
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+    console.error(error);
+    return res.status(500).json({ message: 'Internal server error' });
+  } finally {
+    session.endSession();
   }
 }
