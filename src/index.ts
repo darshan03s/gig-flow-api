@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import 'dotenv/config';
+import authRoutes from './routes/authRoutes';
 
 const PORT = 3000;
 const MONGO_URI = process.env.MONGO_URI!;
@@ -33,6 +34,8 @@ app.get('/health', (_req, res) => {
     message: 'OK'
   });
 });
+
+app.use('/api/auth', authRoutes);
 
 connectDB().then(() => {
   app.listen(PORT, () => {
