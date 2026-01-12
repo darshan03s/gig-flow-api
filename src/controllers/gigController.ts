@@ -4,11 +4,18 @@ import mongoose from 'mongoose';
 
 export async function getGigs(req: Request, res: Response) {
   const search = req.query.search as string | undefined;
+  const me = req.query.me === 'true';
 
-  const match: any = { status: 'open' };
+  const match: Record<string, unknown> = {
+    status: 'open'
+  };
 
   if (search) {
     match.title = { $regex: search, $options: 'i' };
+  }
+
+  if (me) {
+    match.ownerId = new mongoose.Types.ObjectId(req.user!.id);
   }
 
   const gigs = await Gig.aggregate([
