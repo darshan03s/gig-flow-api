@@ -5,10 +5,15 @@ import mongoose from 'mongoose';
 export async function getGigs(req: Request, res: Response) {
   const search = req.query.search as string | undefined;
   const me = req.query.me === 'true';
+  const status = req.query.status as 'open' | 'assigned' | 'all' | undefined;
 
-  const match: Record<string, unknown> = {
-    status: 'open'
-  };
+  const match: Record<string, unknown> = {};
+
+  if (!status || status === 'open') {
+    match.status = 'open';
+  } else if (status !== 'all') {
+    match.status = status;
+  }
 
   if (search) {
     match.title = { $regex: search, $options: 'i' };
@@ -36,11 +41,7 @@ export async function getGigs(req: Request, res: Response) {
       }
     },
 
-    {
-      $project: {
-        owner: 0
-      }
-    },
+    { $project: { owner: 0 } },
 
     {
       $lookup: {
@@ -57,11 +58,7 @@ export async function getGigs(req: Request, res: Response) {
       }
     },
 
-    {
-      $project: {
-        bids: 0
-      }
-    },
+    { $project: { bids: 0 } },
 
     { $sort: { createdAt: -1 } }
   ]);
