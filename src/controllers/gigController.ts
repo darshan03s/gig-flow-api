@@ -35,5 +35,5 @@ export async function createGig(req: Request, res: Response) {
     ownerId: new mongoose.Types.ObjectId(req.user!.id)
   });
 
-  res.status(201).json({ gig: newGig });
+  res.status(201).json({ gig: newGig, message: 'Gig created successfully' });
 }
