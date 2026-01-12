@@ -5,13 +5,34 @@ import mongoose from 'mongoose';
 export async function getGigs(req: Request, res: Response) {
   const search = req.query.search as string | undefined;
 
-  const query: any = { status: 'open' };
+  const match: any = { status: 'open' };
 
   if (search) {
-    query.title = { $regex: search, $options: 'i' };
+    match.title = { $regex: search, $options: 'i' };
   }
 
-  const gigs = await Gig.find(query).sort({ createdAt: -1 });
+  const gigs = await Gig.aggregate([
+    { $match: match },
+    {
+      $lookup: {
+        from: 'bids',
+        localField: '_id',
+        foreignField: 'gigId',
+        as: 'bids'
+      }
+    },
+    {
+      $addFields: {
+        bidCount: { $size: '$bids' }
+      }
+    },
+    {
+      $project: {
+        bids: 0
+      }
+    },
+    { $sort: { createdAt: -1 } }
+  ]);
 
   res.json({ gigs });
 }
