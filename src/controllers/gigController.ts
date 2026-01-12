@@ -20,6 +20,28 @@ export async function getGigs(req: Request, res: Response) {
 
   const gigs = await Gig.aggregate([
     { $match: match },
+
+    {
+      $lookup: {
+        from: 'users',
+        localField: 'ownerId',
+        foreignField: '_id',
+        as: 'owner'
+      }
+    },
+
+    {
+      $addFields: {
+        ownerName: { $arrayElemAt: ['$owner.name', 0] }
+      }
+    },
+
+    {
+      $project: {
+        owner: 0
+      }
+    },
+
     {
       $lookup: {
         from: 'bids',
@@ -28,16 +50,19 @@ export async function getGigs(req: Request, res: Response) {
         as: 'bids'
       }
     },
+
     {
       $addFields: {
         bidCount: { $size: '$bids' }
       }
     },
+
     {
       $project: {
         bids: 0
       }
     },
+
     { $sort: { createdAt: -1 } }
   ]);
 
