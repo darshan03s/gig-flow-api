@@ -21,7 +21,7 @@ export async function getBidsForGig(req: Request, res: Response) {
       return res.status(403).json({ message: 'Forbidden' });
     }
 
-    const bids = await Bid.find({ gigId });
+    const bids = await Bid.find({ gigId }).populate('freelancerId', 'name');
 
     return res.status(200).json({ bids });
   } catch (error) {
@@ -136,5 +136,15 @@ export async function hireBid(req: Request, res: Response) {
     return res.status(500).json({ message: 'Internal server error' });
   } finally {
     session.endSession();
+  }
+}
+
+export async function myBids(req: Request, res: Response) {
+  try {
+    const bids = await Bid.find({ freelancerId: req.user!.id }).populate('gigId', 'title');
+    return res.status(200).json({ bids });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ message: 'Internal server error' });
   }
 }
