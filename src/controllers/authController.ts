@@ -96,5 +96,5 @@ export async function logout(req: Request, res: Response) {
     maxAge: 0
   });
 
-  res.status(200).json({ message: 'User logged out' });
+  res.status(200).json({ message: 'You were logged out' });
 }
