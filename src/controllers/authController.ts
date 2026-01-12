@@ -65,7 +65,14 @@ export async function login(req: Request<{}, {}, LoginBody>, res: Response) {
       maxAge: 24 * 60 * 60 * 1000
     });
 
-    res.status(200).json({ message: 'User logged in' });
+    res.status(200).json({
+      message: 'Login successful',
+      user: {
+        name: user.name,
+        email: user.email,
+        createdAt: user.createdAt
+      }
+    });
   } catch (error) {
     res.status(500).json({ error: 'Server error during login' });
   }
@@ -77,7 +84,6 @@ export async function whoami(req: Request, res: Response) {
   const fullUser = await User.findOne({ email: user!.email }).select('-password');
 
   res.json({
-    message: 'You are logged in',
     user: fullUser
   });
 }
