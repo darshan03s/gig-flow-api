@@ -6,6 +6,7 @@ export interface IBid {
   gigId: mongoose.Types.ObjectId;
   freelancerId: mongoose.Types.ObjectId;
   message: string;
+  price: number;
   status: BidStatus;
 }
 
@@ -23,6 +24,10 @@ const BidSchema = new Schema<IBid>(
     },
     message: {
       type: String,
+      required: true
+    },
+    price: {
+      type: Number,
       required: true
     },
     status: {

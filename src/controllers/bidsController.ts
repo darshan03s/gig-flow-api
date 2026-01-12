@@ -33,10 +33,14 @@ export async function getBidsForGig(req: Request, res: Response) {
 export async function createBid(req: Request, res: Response) {
   try {
     const gigId = req.params.gigId as string;
-    const { message } = req.body;
+    const { message, price } = req.body;
 
     if (!gigId) {
       return res.status(400).json({ message: 'Gig ID is required' });
+    }
+
+    if (!price) {
+      return res.status(400).json({ message: 'Price is required' });
     }
 
     if (!message) {
@@ -56,6 +60,7 @@ export async function createBid(req: Request, res: Response) {
     const bid = await Bid.create({
       gigId: gigId,
       message,
+      price,
       status: 'pending',
       freelancerId: req.user!.id
     });
