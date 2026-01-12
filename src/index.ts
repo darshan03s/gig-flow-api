@@ -7,6 +7,7 @@ import gigsRoutes from './routes/gigsRoutes';
 import bidsRoutes from './routes/bidsRoutes';
 import cookieParser from 'cookie-parser';
 import { requireAuth } from './middleware/authMiddleware';
+import morgan from 'morgan';
 
 const PORT = process.env.PORT || 3000;
 const MONGO_URI = process.env.MONGO_URI!;
@@ -20,6 +21,7 @@ app.use(
 );
 app.use(express.json());
 app.use(cookieParser());
+app.use(morgan('tiny'));
 
 const connectDB = async () => {
   try {
