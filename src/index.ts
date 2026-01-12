@@ -8,11 +8,14 @@ import bidsRoutes from './routes/bidsRoutes';
 import cookieParser from 'cookie-parser';
 import { requireAuth } from './middleware/authMiddleware';
 import morgan from 'morgan';
+import http from 'http';
+import { Server } from 'socket.io';
 
 const PORT = process.env.PORT || 3000;
 const MONGO_URI = process.env.MONGO_URI!;
 
 const app = express();
+
 app.use(
   cors({
     origin: process.env.FRONTEND_URL!,
@@ -55,8 +58,35 @@ app.get('/test-protected', requireAuth, (_req, res) => {
   res.json({ message: 'This is a protected route' });
 });
 
+const server = http.createServer(app);
+
+export const io = new Server(server, {
+  cors: {
+    origin: process.env.FRONTEND_URL!,
+    credentials: true
+  }
+});
+
+const onlineUsers = new Map<string, string>();
+
+io.on('connection', (socket) => {
+  socket.on('register', (userId: string) => {
+    onlineUsers.set(userId, socket.id);
+  });
+
+  socket.on('disconnect', () => {
+    for (const [userId, id] of onlineUsers.entries()) {
+      if (id === socket.id) {
+        onlineUsers.delete(userId);
+      }
+    }
+  });
+});
+
+export { onlineUsers };
+
 connectDB().then(() => {
-  app.listen(PORT, () => {
+  server.listen(PORT, () => {
     console.log(`Server listening on port ${PORT}`);
   });
 });

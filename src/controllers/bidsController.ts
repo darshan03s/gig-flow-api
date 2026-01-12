@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { Bid } from '../models/Bid';
 import { Gig } from '../models/Gig';
 import mongoose from 'mongoose';
+import { io, onlineUsers } from '../index';
 
 export async function getBidsForGig(req: Request, res: Response) {
   try {
@@ -21,7 +22,7 @@ export async function getBidsForGig(req: Request, res: Response) {
       return res.status(403).json({ message: 'Forbidden' });
     }
 
-    const bids = await Bid.find({ gigId }).populate('freelancerId', 'name');
+    const bids = await Bid.find({ gigId }).sort({ createdAt: -1 }).populate('freelancerId', 'name');
 
     return res.status(200).json({ bids });
   } catch (error) {
@@ -129,6 +130,16 @@ export async function hireBid(req: Request, res: Response) {
     );
 
     await session.commitTransaction();
+
+    const freelancerSocketId = onlineUsers.get(bid.freelancerId.toString());
+
+    if (freelancerSocketId) {
+      io.to(freelancerSocketId).emit('hired', {
+        gigId: gig._id.toString(),
+        gigTitle: gig.title
+      });
+    }
+
     session.endSession();
 
     return res.status(200).json({
@@ -146,7 +157,9 @@ export async function hireBid(req: Request, res: Response) {
 
 export async function myBids(req: Request, res: Response) {
   try {
-    const bids = await Bid.find({ freelancerId: req.user!.id }).populate('gigId', 'title');
+    const bids = await Bid.find({ freelancerId: req.user!.id })
+      .sort({ createdAt: -1 })
+      .populate('gigId', 'title');
     return res.status(200).json({ bids });
   } catch (error) {
     console.log(error);
