@@ -15,6 +15,7 @@ const PORT = process.env.PORT || 3000;
 const MONGO_URI = process.env.MONGO_URI!;
 
 const app = express();
+app.set('trust proxy', true);
 
 app.use(
   cors({
